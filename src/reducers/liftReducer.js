@@ -11,6 +11,7 @@ export const initialState = {
     areaToLiftMap: {}, // areaId -> liftId
     liftDecks: {}, // liftId -> mainDeckAreaId
     activeCarCalls: {}, // liftId -> { requestId, destinationFloor, status }
+    holdTimers: {}, // liftId -> remainingSeconds
     logs: [{ id: 'init', type: 'info', message: 'System initialized', timestamp: Date.now() }],
 };
 
@@ -153,6 +154,11 @@ export function liftReducer(state, action) {
                 };
             }
 
+            // RESET HOLD TIMER if doors just closed
+            if (doorState === 'CLOSED') {
+                newState.holdTimers = { ...newState.holdTimers, [liftId]: 0 };
+            }
+
             return newState;
         }
         case 'UPDATE_LIFT_STATUS': {
@@ -223,6 +229,27 @@ export function liftReducer(state, action) {
             const newCarCalls = { ...state.activeCarCalls };
             delete newCarCalls[liftId];
             return { ...state, activeCarCalls: newCarCalls };
+        }
+        case 'START_HOLD_TIMER': {
+            const { liftId, duration } = action.payload;
+            return {
+                ...state,
+                holdTimers: { ...state.holdTimers, [liftId]: duration }
+            };
+        }
+        case 'DECREMENT_TIMERS': {
+            const newTimers = { ...state.holdTimers };
+            Object.keys(newTimers).forEach(id => {
+                if (newTimers[id] > 0) newTimers[id] -= 1;
+            });
+            return { ...state, holdTimers: newTimers };
+        }
+        case 'RESET_HOLD_TIMER': {
+            const { liftId } = action.payload;
+            return {
+                ...state,
+                holdTimers: { ...state.holdTimers, [liftId]: 0 }
+            };
         }
         case 'ADD_LOG': {
             const { type, message } = action.payload;

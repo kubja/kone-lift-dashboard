@@ -223,4 +223,23 @@ export class KoneApi {
       }
     });
   }
+
+  // Example: hold door open
+  sendHoldOpenCall(buildingId, groupId, liftDeckArea, servedArea, softTime = 30, hardTime = 10) {
+    const requestId = Math.floor(Date.now() % 1000000000);
+    this.sendMessage({
+      type: 'lift-call-api-v2',
+      buildingId: KoneApi.formatBuildingId(buildingId),
+      callType: 'hold_open',
+      groupId,
+      payload: {
+        request_id: requestId,
+        time: new Date().toISOString(),
+        lift_deck: liftDeckArea,
+        served_area: servedArea,
+        soft_time: softTime,
+        hard_time: hardTime
+      }
+    });
+  }
 }

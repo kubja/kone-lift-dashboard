@@ -7,7 +7,7 @@ import LiftCar from './LiftCar';
 const FLOOR_HEIGHT = 60;
 
 const ShaftView = () => {
-    const { state, makeLandingCall, makeCarCall } = useLiftData();
+    const { state, makeLandingCall, makeCarCall, holdDoor } = useLiftData();
     const { floors, lifts, liftPositions, liftDoorStates, buildingConfig, activeCalls } = state;
 
     // Track which lift is showing car call popover
@@ -187,6 +187,8 @@ const ShaftView = () => {
                                 floor={currentFloor}
                                 doorState={doorState}
                                 isActiveCall={Boolean(state.activeCarCalls[liftId])}
+                                holdTimer={state.holdTimers[liftId] || 0}
+                                onHold={() => holdDoor(liftId)}
                             />
                         </Box>
                     );
@@ -199,17 +201,18 @@ const ShaftView = () => {
                     </Box>
                 )}
 
-            </Box>
+            </Box >
 
             {/* Global Car Call Popover */}
-            <Popover
+            < Popover
                 open={Boolean(anchorEl)}
                 anchorEl={anchorEl}
                 onClose={handleClosePopover}
                 anchorOrigin={{
                     vertical: 'bottom',
                     horizontal: 'center',
-                }}
+                }
+                }
                 transformOrigin={{
                     vertical: 'top',
                     horizontal: 'center',
@@ -247,7 +250,7 @@ const ShaftView = () => {
                         </Button>
                     ))}
                 </Box>
-            </Popover>
+            </Popover >
         </>
     );
 };

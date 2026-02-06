@@ -59,6 +59,14 @@ export const LiftDataProvider = ({ children }) => {
         }
     }, [status, api, state.buildingConfig, state.lifts, buildingId, groupId]);
 
+    // Generic interval for countdown timers (1s)
+    useEffect(() => {
+        const timer = setInterval(() => {
+            dispatch({ type: 'DECREMENT_TIMERS' });
+        }, 1000);
+        return () => clearInterval(timer);
+    }, []);
+
     const fetchConfig = (id) => {
         if (api && status === 'OPEN') {
             api.sendFetchBuildingConfig(id, groupId);
@@ -126,8 +134,26 @@ export const LiftDataProvider = ({ children }) => {
         }
     };
 
+    const holdDoor = (liftId) => {
+        if (api && status === 'OPEN' && buildingId) {
+            const liftDeckArea = state.liftDecks[liftId];
+            const currentFloor = state.liftPositions[liftId] || 1;
+            const servedArea = currentFloor * 1000;
+
+            if (!liftDeckArea) {
+                console.error(`[LiftData] No deck area found for lift ${liftId} to hold doors.`);
+                return;
+            }
+
+            dispatch({ type: 'ADD_LOG', payload: { type: 'info', message: `Hold Door: Lift ${liftId} at Floor ${currentFloor}` } });
+            dispatch({ type: 'START_HOLD_TIMER', payload: { liftId, duration: 40 } }); // 30s soft + 10s hard
+            console.log(`[LiftData] Holding Door for Lift ${liftId}: Deck ${liftDeckArea}, ServedArea ${servedArea}`);
+            api.sendHoldOpenCall(buildingId, groupId, liftDeckArea, servedArea, 30, 10);
+        }
+    };
+
     return (
-        <LiftDataContext.Provider value={{ state, dispatch, buildingId, setBuildingId, selectedTerminal, setSelectedTerminal, fetchConfig, makeLandingCall, makeCarCall }}>
+        <LiftDataContext.Provider value={{ state, dispatch, buildingId, setBuildingId, selectedTerminal, setSelectedTerminal, fetchConfig, makeLandingCall, makeCarCall, holdDoor }}>
             {children}
         </LiftDataContext.Provider>
     );
